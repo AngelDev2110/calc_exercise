@@ -38,6 +38,12 @@ describe('Calculator component', () => {
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
+
+    const icons = screen.getByRole('group', { name: 'Calculator keypad' }).querySelectorAll('svg');
+    expect(icons.length).toBe(10);
+    icons.forEach((svg) => {
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+    });
   });
 
   it('supports clicking all operators, sign toggle, decimal, backspace, and clear', async () => {
@@ -108,22 +114,31 @@ describe('Calculator component', () => {
     expect(screen.getByTestId('calc-display')).toHaveTextContent('0');
   });
 
-  it('does not trigger evaluate when pressing Enter on a focused keypad button and ignores modifier chords', async () => {
+  it('evaluates on Enter after mouse clicks, yields Enter when Tab-focused on a button, and ignores modifier chords', async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ operation: 'add', result: 8 }));
 
     render(<Calculator />);
 
-    // Select "5 +" then focus button "7" and press Enter: should enter 7, not submit 5 + 5 =
+    // Hybrid mouse click + Enter evaluates 5 + 3 = 8 instead of re-typing 3
     await user.click(screen.getByRole('button', { name: '5' }));
     await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.keyboard('{Enter}');
+    expect(await screen.findByTestId('calc-display')).toHaveTextContent('8');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
 
+    // Tab-focused button still activates natively on Enter without triggering evaluate
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.keyDown(window, { key: 'Tab' });
     const sevenBtn = screen.getByRole('button', { name: '7' });
     sevenBtn.focus();
     await user.keyboard('{Enter}');
 
     expect(screen.getByTestId('calc-display')).toHaveTextContent('7');
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     // Modifier chords like Ctrl+C / Meta+R are ignored
     fireEvent.keyDown(window, { key: '1', ctrlKey: true });
@@ -151,16 +166,18 @@ describe('Calculator component', () => {
 
     const screenEl = screen.getByTestId('calc-display').closest('.calc-screen');
     expect(screenEl).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('progressbar', { name: 'Calculating' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Equals' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: 'Clear' })).not.toHaveAttribute('aria-disabled');
 
-    // Resolve and verify busy clears
+    // Resolve and verify busy and progressbar clear
     resolveFetch(jsonResponse({ operation: 'add', result: 10 }));
     expect(await screen.findByTestId('calc-display')).toHaveTextContent('10');
     expect(screenEl).toHaveAttribute('aria-busy', 'false');
+    expect(screen.queryByRole('progressbar', { name: 'Calculating' })).not.toBeInTheDocument();
   });
 
-  it('renders an assertive alert for API and network errors and clears it on new input', async () => {
+  it('renders a plain-language assertive alert replacing stale 0, supports retry, and clears on new input', async () => {
     const user = userEvent.setup();
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
@@ -179,14 +196,58 @@ describe('Calculator component', () => {
     await user.click(screen.getByRole('button', { name: 'Equals' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('division by zero is not allowed');
+    expect(alert).toHaveTextContent("Can't divide by zero");
+    expect(screen.queryByTestId('calc-display')).not.toBeInTheDocument();
 
-    // Typing a new digit dismisses the alert
+    // Typing a new digit dismisses the alert and keeps the pending expression
     await user.click(screen.getByRole('button', { name: '9' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('calc-display')).toHaveTextContent('9');
 
     // Network failure renders friendly alert
     await user.click(screen.getByRole('button', { name: 'Square root' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/unable to reach the calculator api/i);
+  });
+
+  it('steps display font scale down for 15-digit numbers', async () => {
+    const user = userEvent.setup();
+    render(<Calculator />);
+
+    for (let i = 0; i < 15; i++) {
+      await user.click(screen.getByRole('button', { name: '9' }));
+    }
+
+    const display = screen.getByTestId('calc-display');
+    expect(display).toHaveTextContent('999,999,999,999,999');
+    expect(display).toHaveAttribute('data-scale', 'xs');
+  });
+
+  it('supports r (sqrt), n (toggle sign), Ctrl+C copy, and numeric paste', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse({ operation: 'sqrt', result: 4 }),
+    );
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(<Calculator />);
+
+    // Paste a formatted number, take sqrt with 'r', negate with 'n', and copy with Ctrl+C
+    fireEvent.paste(window, {
+      clipboardData: { getData: () => '16' },
+    });
+    expect(screen.getByTestId('calc-display')).toHaveTextContent('16');
+
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(await screen.findByTestId('calc-display')).toHaveTextContent('4');
+
+    fireEvent.keyDown(window, { key: 'n' });
+    expect(screen.getByTestId('calc-display')).toHaveTextContent('-4');
+
+    fireEvent.keyDown(window, { key: 'c', ctrlKey: true });
+    expect(writeText).toHaveBeenCalledWith('-4');
+    expect(await screen.findByText('Copied')).toHaveAttribute('role', 'status');
   });
 });

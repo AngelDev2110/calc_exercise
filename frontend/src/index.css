@@ -1,42 +1,70 @@
 @layer base, components;
 
 :root {
-  --bg-page: #f2f4f7;
-  --bg-chassis: #ffffff;
-  --border-chassis: #d8dee6;
-  --shadow-chassis: 0 18px 40px -20px rgb(15 23 42 / 0.22), 0 4px 12px -4px rgb(15 23 42 / 0.08);
+  /* Warm stone & graphite desk-instrument surface hierarchy */
+  --bg-page: #e5e2dc;
+  --bg-chassis: #d7d2c9;
+  --border-chassis: #9e978b;
+  --shadow-chassis:
+    0 20px 44px -22px rgb(24 22 18 / 0.34),
+    0 4px 12px -4px rgb(24 22 18 / 0.14),
+    inset 0 1px 0 rgb(255 253 249 / 0.65);
 
-  --bg-screen: #111827;
-  --text-screen: #f9fafb;
-  --text-expression: #cbd5e1;
+  /* Recessed matte display */
+  --bg-screen: #1b1a18;
+  --border-screen: #3b3833;
+  --shadow-screen: inset 0 2px 6px rgb(0 0 0 / 0.45);
+  --text-screen: #faf8f4;
+  --text-expression: #b8b2a6;
 
-  --text-primary: #111827;
-  --text-muted: #4b5563;
+  /* Typography on warm stone */
+  --text-primary: #1c1a17;
+  --text-muted: #4a463f;
 
-  --key-digit-bg: #f3f4f6;
-  --key-digit-hover: #e5e7eb;
-  --key-fn-bg: #e5e7eb;
-  --key-fn-hover: #d1d5db;
-  --key-action-bg: #fee2e2;
-  --key-action-hover: #fecaca;
-  --key-action-text: #991b1b;
+  /* Keycap tactile borders & depth (>= 3:1 boundary clarity) */
+  --key-border: #7a746a;
+  --key-shadow: 0 1px 0 rgb(28 26 23 / 0.2);
 
-  --key-op-bg: #ffedd5;
-  --key-op-hover: #fed7aa;
-  --key-op-text: #9a3412;
+  /* Tier 1: Digits (warm ivory, pops cleanly off stone chassis) */
+  --key-digit-bg: #faf8f4;
+  --key-digit-hover: #f0ece4;
 
+  /* Tier 2: Secondary functions (recessed warm stone) */
+  --key-fn-bg: #c4beb3;
+  --key-fn-hover: #b6afa2;
+
+  /* Tier 3: Clear utility key (deep warm graphite, never error red) */
+  --key-action-bg: #45413b;
+  --key-action-hover: #35322d;
+  --key-action-text: #faf8f4;
+  --key-action-border: #2b2824;
+
+  /* Tier 4: Binary operators (warm sandstone; active latches obsidian) */
+  --key-op-bg: #e7dfd2;
+  --key-op-hover: #ddd3c2;
+  --key-op-text: #2a241d;
+  --key-op-border: #7a7063;
+  --key-op-active-bg: #1c1a17;
+  --key-op-active-hover: #2f2c27;
+  --key-op-active-text: #faf8f4;
+  --key-op-active-border: #c2410c;
+
+  /* Tier 5: Equals CTA (sole solid burnt-amber accent) */
   --key-accent-bg: #c2410c;
-  --key-accent-hover: #9a3412;
+  --key-accent-hover: #a63609;
   --key-accent-text: #ffffff;
+  --key-accent-border: #8c2d07;
 
-  --error-bg: #7f1d1d;
+  /* Semantic error (red reserved strictly for errors) */
+  --error-bg: #5c1919;
   --error-border: #f87171;
-  --error-text: #fee2e2;
+  --error-text: #fef2f2;
 
-  --focus-ring: #2563eb;
+  /* Focus & geometry */
+  --focus-ring: #9a3412;
   --radius-chassis: 1.25rem;
   --radius-screen: 0.875rem;
-  --radius-key: 0.75rem;
+  --radius-key: 0.7rem;
 }
 
 @layer base {
@@ -55,5 +83,10 @@
     color: var(--text-primary);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.4;
+  }
+
+  ::selection {
+    background: var(--key-accent-bg);
+    color: var(--key-accent-text);
   }
 }

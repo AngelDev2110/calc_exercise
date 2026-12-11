@@ -39,9 +39,20 @@ function isAbortError(err: unknown): boolean {
   return err instanceof DOMException && err.name === 'AbortError';
 }
 
+const ERROR_MESSAGES: Record<string, string> = {
+  DIVISION_BY_ZERO: "Can't divide by zero",
+  NEGATIVE_SQRT: "Can't take square root of a negative",
+  DOMAIN_ERROR: 'Result is undefined for these inputs',
+  OVERFLOW: 'Result is too large to display',
+  NETWORK_ERROR: 'Unable to reach the calculator API',
+};
+
 function getErrorMessage(err: unknown): string {
-  if (err instanceof ApiError || err instanceof Error) {
-    return err.message;
+  if (err instanceof ApiError && err.code in ERROR_MESSAGES) {
+    return ERROR_MESSAGES[err.code];
+  }
+  if (err instanceof Error && err.message.length > 0) {
+    return err.message[0].toUpperCase() + err.message.slice(1);
   }
   return 'Calculation failed. Please try again.';
 }
@@ -81,6 +92,15 @@ export function useCalculator() {
       }
       commit((prev) => {
         if (prev.error) {
+          if (prev.pendingOp !== null && prev.storedValue !== null) {
+            return {
+              ...prev,
+              currentInput: digit,
+              waitingForOperand: false,
+              expression: `${formatResult(prev.storedValue)} ${OPERATION_SYMBOLS[prev.pendingOp]}`,
+              error: null,
+            };
+          }
           return { ...INITIAL_STATE, currentInput: digit };
         }
         if (prev.waitingForOperand) {
@@ -112,6 +132,15 @@ export function useCalculator() {
     }
     commit((prev) => {
       if (prev.error) {
+        if (prev.pendingOp !== null && prev.storedValue !== null) {
+          return {
+            ...prev,
+            currentInput: '0.',
+            waitingForOperand: false,
+            expression: `${formatResult(prev.storedValue)} ${OPERATION_SYMBOLS[prev.pendingOp]}`,
+            error: null,
+          };
+        }
         return { ...INITIAL_STATE, currentInput: '0.' };
       }
       if (prev.waitingForOperand) {
@@ -155,6 +184,15 @@ export function useCalculator() {
     }
     commit((prev) => {
       if (prev.error) {
+        if (prev.pendingOp !== null && prev.storedValue !== null) {
+          return {
+            ...prev,
+            currentInput: '0',
+            waitingForOperand: true,
+            expression: `${formatResult(prev.storedValue)} ${OPERATION_SYMBOLS[prev.pendingOp]}`,
+            error: null,
+          };
+        }
         return INITIAL_STATE;
       }
       if (prev.waitingForOperand) {
@@ -167,6 +205,41 @@ export function useCalculator() {
       return { ...prev, currentInput: next };
     });
   }, [commit]);
+
+  const pasteValue = useCallback(
+    (raw: string) => {
+      if (abortRef.current) {
+        return;
+      }
+      const cleaned = raw.trim().replace(/,/g, '');
+      const parsed = parseDisplayNumber(cleaned);
+      if (parsed === null) {
+        return;
+      }
+      const formatted = formatResult(parsed);
+      commit((prev) => {
+        if (prev.error && prev.pendingOp !== null && prev.storedValue !== null) {
+          return {
+            ...prev,
+            currentInput: formatted,
+            waitingForOperand: false,
+            expression: `${formatResult(prev.storedValue)} ${OPERATION_SYMBOLS[prev.pendingOp]}`,
+            error: null,
+          };
+        }
+        if (prev.error) {
+          return { ...INITIAL_STATE, currentInput: formatted };
+        }
+        return {
+          ...prev,
+          currentInput: formatted,
+          waitingForOperand: false,
+          expression: prev.pendingOp ? prev.expression : '',
+        };
+      });
+    },
+    [commit],
+  );
 
   const selectBinaryOp = useCallback(
     async (op: BinaryOperation) => {
@@ -230,8 +303,8 @@ export function useCalculator() {
         abortRef.current = null;
         commit({
           currentInput: curr.currentInput,
-          storedValue: null,
-          pendingOp: null,
+          storedValue: curr.storedValue,
+          pendingOp: curr.pendingOp,
           waitingForOperand: true,
           expression: `${formatResult(curr.storedValue)} ${OPERATION_SYMBOLS[curr.pendingOp]} ${formatResult(value)} =`,
           error: getErrorMessage(err),
@@ -247,7 +320,7 @@ export function useCalculator() {
       return;
     }
     const curr = stateRef.current;
-    if (curr.error || curr.pendingOp === null || curr.storedValue === null) {
+    if (curr.pendingOp === null || curr.storedValue === null) {
       return;
     }
 
@@ -281,8 +354,8 @@ export function useCalculator() {
       abortRef.current = null;
       commit({
         currentInput: curr.currentInput,
-        storedValue: null,
-        pendingOp: null,
+        storedValue: curr.storedValue,
+        pendingOp: curr.pendingOp,
         waitingForOperand: true,
         expression: expr,
         error: getErrorMessage(err),
@@ -312,7 +385,15 @@ export function useCalculator() {
       commit((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const result = await calculateUnary(op, value, controller.signal);
+        let result = await calculateUnary(op, value, controller.signal);
+        // Windows Calculator semantics: in + / -, X% means X% of the stored left operand.
+        if (
+          op === 'percent' &&
+          curr.storedValue !== null &&
+          (curr.pendingOp === 'add' || curr.pendingOp === 'subtract')
+        ) {
+          result = await calculateBinary('multiply', curr.storedValue, result, controller.signal);
+        }
         const formatted = formatResult(result);
         abortRef.current = null;
         if (curr.pendingOp !== null && curr.storedValue !== null) {
@@ -341,8 +422,8 @@ export function useCalculator() {
         abortRef.current = null;
         commit({
           currentInput: curr.currentInput,
-          storedValue: null,
-          pendingOp: null,
+          storedValue: curr.storedValue,
+          pendingOp: curr.pendingOp,
           waitingForOperand: true,
           expression: formatUnaryExpression(op, value),
           error: getErrorMessage(err),
@@ -364,6 +445,7 @@ export function useCalculator() {
     inputDecimal,
     toggleSign,
     backspace,
+    pasteValue,
     clear,
     selectBinaryOp,
     applyUnaryOp,
