@@ -1,0 +1,233 @@
+@layer components {
+  .app {
+    min-block-size: 100vh;
+    min-block-size: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: clamp(0.75rem, 3vw, 1.5rem);
+  }
+
+  .calculator {
+    inline-size: 100%;
+    max-inline-size: 24rem;
+    background: var(--bg-chassis);
+    border: 1px solid var(--border-chassis);
+    border-radius: var(--radius-chassis);
+    box-shadow: var(--shadow-chassis);
+    padding: clamp(1rem, 3.5vw, 1.35rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+
+  .calc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .calc-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .calc-screen {
+    background: var(--bg-screen);
+    color: var(--text-screen);
+    border-radius: var(--radius-screen);
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    min-block-size: 6.25rem;
+    justify-content: flex-end;
+    transition: opacity 140ms ease;
+  }
+
+  .calc-screen[aria-busy='true'] {
+    opacity: 0.72;
+  }
+
+  .calc-expression {
+    inline-size: 100%;
+    text-align: end;
+    font-size: 0.9rem;
+    color: var(--text-expression);
+    min-block-size: 1.3em;
+    overflow-x: auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calc-value {
+    display: block;
+    inline-size: 100%;
+    text-align: end;
+    font-size: clamp(1.75rem, 8vw, 2.45rem);
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-x: auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calc-error {
+    margin: 0.4rem 0 0;
+    inline-size: 100%;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--error-border);
+    background: var(--error-bg);
+    color: var(--error-text);
+    font-size: 0.825rem;
+    line-height: 1.35;
+    text-align: start;
+  }
+
+  .calc-keypad {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .key {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-key);
+    min-block-size: 3.35rem;
+    padding: 0.5rem;
+    font: inherit;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-primary);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: background-color 120ms ease, transform 80ms ease, border-color 120ms ease;
+  }
+
+  .key:active:not([aria-disabled='true']) {
+    transform: translateY(1px);
+  }
+
+  .key:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .key[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .key sup {
+    font-size: 0.65em;
+  }
+
+  .span-2 {
+    grid-column: span 2;
+  }
+
+  .key-digit {
+    background: var(--key-digit-bg);
+  }
+
+  .key-digit:hover:not([aria-disabled='true']) {
+    background: var(--key-digit-hover);
+  }
+
+  .key-fn {
+    background: var(--key-fn-bg);
+  }
+
+  .key-fn:hover:not([aria-disabled='true']) {
+    background: var(--key-fn-hover);
+  }
+
+  .key-action {
+    background: var(--key-action-bg);
+    color: var(--key-action-text);
+  }
+
+  .key-action:hover:not([aria-disabled='true']) {
+    background: var(--key-action-hover);
+  }
+
+  .key-op {
+    background: var(--key-op-bg);
+    color: var(--key-op-text);
+  }
+
+  .key-op:hover:not([aria-disabled='true']) {
+    background: var(--key-op-hover);
+  }
+
+  .key-op[aria-pressed='true'] {
+    background: var(--key-accent-bg);
+    color: var(--key-accent-text);
+  }
+
+  .key-equals {
+    background: var(--key-accent-bg);
+    color: var(--key-accent-text);
+  }
+
+  .key-equals:hover:not([aria-disabled='true']) {
+    background: var(--key-accent-hover);
+  }
+
+  .calc-hint {
+    margin: 0.1rem 0 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  @media (pointer: coarse) {
+    .key {
+      min-block-size: 3.6rem;
+    }
+
+    .calc-hint {
+      display: none;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .app {
+      padding: 0.5rem;
+      align-items: start;
+    }
+
+    .calculator {
+      border-radius: 1rem;
+      padding: 0.85rem;
+      gap: 0.7rem;
+    }
+
+    .calc-keypad {
+      gap: 0.45rem;
+    }
+
+    .key {
+      font-size: 1.1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .calc-screen,
+    .key {
+      transition: none;
+    }
+
+    .key:active:not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}

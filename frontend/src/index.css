@@ -1,0 +1,59 @@
+@layer base, components;
+
+:root {
+  --bg-page: #f2f4f7;
+  --bg-chassis: #ffffff;
+  --border-chassis: #d8dee6;
+  --shadow-chassis: 0 18px 40px -20px rgb(15 23 42 / 0.22), 0 4px 12px -4px rgb(15 23 42 / 0.08);
+
+  --bg-screen: #111827;
+  --text-screen: #f9fafb;
+  --text-expression: #cbd5e1;
+
+  --text-primary: #111827;
+  --text-muted: #4b5563;
+
+  --key-digit-bg: #f3f4f6;
+  --key-digit-hover: #e5e7eb;
+  --key-fn-bg: #e5e7eb;
+  --key-fn-hover: #d1d5db;
+  --key-action-bg: #fee2e2;
+  --key-action-hover: #fecaca;
+  --key-action-text: #991b1b;
+
+  --key-op-bg: #ffedd5;
+  --key-op-hover: #fed7aa;
+  --key-op-text: #9a3412;
+
+  --key-accent-bg: #c2410c;
+  --key-accent-hover: #9a3412;
+  --key-accent-text: #ffffff;
+
+  --error-bg: #7f1d1d;
+  --error-border: #f87171;
+  --error-text: #fee2e2;
+
+  --focus-ring: #2563eb;
+  --radius-chassis: 1.25rem;
+  --radius-screen: 0.875rem;
+  --radius-key: 0.75rem;
+}
+
+@layer base {
+  html {
+    box-sizing: border-box;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  :where(body, main, section, header, div, p, h1, button, output) {
+    box-sizing: inherit;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.4;
+  }
+}
