@@ -1,0 +1,20 @@
+.git
+.gitignore
+PLAN.md
+PROMPTS.md
+README.md
+*.log
+.env
+.env.*
+
+# Backend artifacts
+backend/*.exe
+backend/*.out
+backend/*.html
+backend/bin
+
+# Frontend artifacts
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/.vite
