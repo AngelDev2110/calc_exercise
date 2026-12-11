@@ -5,8 +5,8 @@ A full-stack calculator consisting of a **React + TypeScript** frontend consumin
 ## Features
 
 - **Core operations**: addition (`+`), subtraction (`−`), multiplication (`×`), division (`÷`)
-- **Optional operations**: exponentiation (`xʸ`), square root (`√`), percentage (`%`, defined as `value / 100`)
-- **Frontend**: classic calculator keypad, full keyboard support (`0–9`, `.`, `+ - * / ^ %`, `Enter`, `Backspace`, `Esc`), client-side input guards, responsive mobile layout, and accessible ARIA semantics (`<output>`, `role="alert"`, `aria-pressed`, `:focus-visible`)
+- **Optional operations**: exponentiation (`xʸ`), square root (`√`), percentage (`%` — `value / 100` in the API, with Windows Calculator semantics in the UI so `100 + 50%` evaluates as `100 + 50 = 150`)
+- **Frontend**: classic calculator keypad with stroke-matched inline SVG icons, full keyboard & clipboard support (`0-9`, `.`, `+ - * / ^ %`, `r` for `√`, `n` for `±`, `Ctrl/Cmd+C`, `Ctrl/Cmd+V`, `Enter`/`=`, `Backspace`, `Esc`/`Del`), length-scaled display, non-destructive error recovery, responsive centered mobile layout, and accessible ARIA semantics (`<output>`, `role="alert"`, `role="progressbar"`, `aria-pressed`, `:focus-visible`)
 - **Backend**: Go standard library REST API (`net/http`), strict JSON decoding (1 KB cap, unknown-field & trailing-token rejection, explicit required-field checks), domain validation, CORS, panic recovery, and graceful shutdown
 - **Testing & Docker**: unit tests with coverage reports for both layers, plus a single multi-stage `Dockerfile` (`21.5 MB`) serving both the React SPA and Go API together
 
@@ -205,21 +205,21 @@ npm run build         # TypeScript typecheck (tsc --noEmit) + production Vite bu
 
 HTML coverage report is written to `frontend/coverage/index.html`.
 
-**Observed coverage (32 tests across 5 test files):**
-- **All files**: **93.05%** statements · **89.47%** branches · **93.75%** functions
-- `src/api`: **100%** · `src/utils`: **100%** · `src/components`: **95.63%** · `src/hooks`: **88.12%**
+**Observed coverage (36 tests across 5 test files):**
+- **All files**: **91.31%** statements · **86.64%** branches · **94.44%** functions
+- `src/api`: **100%** · `src/utils`: **100%** · `src/components`: **95.48%** · `src/hooks`: **83.95%**
 
 ---
 
 ## Design Decisions & Assumptions
 
 1. **Per-operation REST endpoints**: Using `POST /api/v1/{add,subtract,multiply,divide,power,sqrt,percent}` gives binary (`{"a","b"}`) and unary (`{"value"}`) operations explicit, self-documenting request schemas without optional/ignored fields, and uses `*float64` pointers in Go DTOs so explicit `0` inputs are distinguished from omitted fields.
-2. **Percentage semantics**: `percent` is implemented as a unary operation (`value / 100`), matching standalone calculator `%` behavior cleanly both on its own (`50% -> 0.5`) and mid-expression (`10 + 50% -> 10 + 0.5`).
+2. **Percentage semantics**: Backend `POST /api/v1/percent` is a pure unary operation (`value / 100`). On the frontend, during `+` and `−` the UI follows Windows Calculator semantics by composing `/api/v1/percent` with `/api/v1/multiply` against the left operand (`100 + 50% -> 100 + 50 = 150`), while `×`/`÷` and standalone `%` use `value / 100` directly (`200 × 50% -> 200 × 0.5 = 100`, `50% -> 0.5`).
 3. **Zero external backend dependencies**: The Go service uses only the standard library (Go 1.22+ `http.ServeMux` method+path routing, `os.DirFS`/`http.FileServerFS`, `encoding/json`, `math`, `net/http/httptest`), keeping the microservice small, idiomatic, and easy to audit.
 4. **`400` vs `422` error separation**: Malformed/missing JSON payloads return `400 Bad Request`, while syntactically valid requests that violate mathematical domain rules (division by zero, negative square root, undefined powers, overflow) return `422 Unprocessable Entity`.
 5. **Floating-point arithmetic & display formatting**: Backend arithmetic uses IEEE 754 `float64` with non-finite rejection, `-0` normalization to `+0`, and standard `0^0 = 1`. The frontend formats results to 12 significant digits (`formatResult`) so users see `0.3` instead of `0.30000000000000004`, while API consumers receive exact numeric JSON values.
 6. **Single multi-stage Dockerfile**: Packaging the built React bundle into the Go server runtime (`STATIC_DIR=/app/static`) avoids multi-process container orchestration and yields a non-root `21.5 MB` Alpine image while keeping frontend and backend cleanly decoupled during local development.
-7. **Classic keypad UX & accessibility**: Built a responsive 4-column keypad with keyboard shortcuts (carefully avoiding `Enter` double-activation when a keypad button has focus), `AbortController` cancellation on Clear, `<output>` live results, assertive `role="alert"` error banners, and coarse-pointer touch targets.
+7. **Classic keypad UX & accessibility**: Built a responsive 4-column desk-instrument keypad with stroke-matched inline SVG icons, full keyboard & clipboard shortcuts (tracking `pointerdown` vs `Tab` focus so mouse-click + `Enter` evaluates cleanly without re-activating the focused button), non-destructive error recovery preserving pending operands, `AbortController` cancellation on Clear, indeterminate top progress bar (`role="progressbar"`), `<output>` live results, assertive `role="alert"` error messaging, and mobile thumb-friendly touch targets.
 
 ---
 

@@ -24,5 +24,6 @@ frontend/.vite/
 Thumbs.db
 .idea/
 .vscode/
+.impeccable/
 *.log
 npm-debug.log*

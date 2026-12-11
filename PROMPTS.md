@@ -169,3 +169,135 @@ Completed Phase 8 (README): wrote `README.md` documenting project structure, pre
 
 ### Summary
 Completed Phase 9 (Final Review): re-ran full backend tests (`100.0%` coverage on `internal/calculator` and `internal/httpapi`), frontend typecheck/build (`tsc --noEmit && vite build`), and frontend test/coverage suite (`32/32` passing, `93.05%` statement coverage), with the Docker build context unchanged since Phase 7's verified `21.5MB` build and smoke test. Cleaned up temporary coverage artifacts (`backend/coverage.out`, `frontend/coverage/`), audited requirements traceability and deliverables 1–5, updated `PLAN.md`, and prepared the clean Git repository commit.
+
+
+---
+
+## Entry #12 — 2026-12-11
+
+### Prompt
+> set the server for me to make testing
+
+### Summary
+Started the Go server in the background outside the sandbox (`PORT=8080`, `STATIC_DIR=..\frontend\dist`) so both the React calculator UI and the REST API were directly accessible in the browser at `http://localhost:8080`.
+
+
+---
+
+## Entry #13 — 2026-12-11
+
+### Prompt
+> /impeccable critique this frontend design that has a lot to improve, right now i can see problems like unconsistent icons, not matching colors, input of tipe number with the arrows beside (shouldn't be there), "+" and "=" share the same solid orange style. etc
+
+### Summary
+Ran an isolated dual-agent UX/visual critique (`Assessment A` design review + `Assessment B` detector and live browser inspection at `1280×800` and `390×844`). Diagnosed the phantom number-input arrows as a native Windows vertical scrollbar inside `<output class="calc-value">`, identified a `~1.35:1` hover contrast specificity bug on pressed operators, confirmed `+`/`=` styling collision, mismatched Unicode glyphs, clashing colors, 15-digit overflow clipping, and mobile layout gaps, and agreed on a prioritized F1–F12 fix plan.
+
+
+---
+
+## Entry #14 — 2026-12-11
+
+### Prompt
+> /impeccable colorize (F2, F4, F6, F7) — Replace the 6 clashing utility hues with a cohesive warm stone/graphite desk-instrument palette, recessed chassis with crisp ≥3:1 keycap borders/depth separating digits from functions, restrained utility styling for C, burnt-amber reserved strictly for =, distinct high-contrast active-operator treatment, and fix the .key-op[aria-pressed='true']:hover specificity bug (~1.35:1 -> ≥4.5:1).
+
+### Summary
+Replaced the 6-hue palette in `frontend/src/index.css` and `frontend/src/App.css` with a warm stone/graphite desk-instrument palette, crisp visible keycap borders, graphite `C`, burnt-amber reserved strictly for `=`, obsidian active operators, and an explicit `:hover` rule for `[aria-pressed='true']` (~13.1:1 contrast). Rebuilt and verified visually on `http://localhost:8080/`.
+
+
+---
+
+## Entry #15 — 2026-12-11
+
+### Prompt
+> /impeccable harden (F1, F3, F8, F12) — Eliminate the Windows vertical scrollbar spin-arrow bug on .calc-value (overflow: hidden + line-height: 1.25–1.3), add length-based font scaling so 15 formatted digits fit cleanly on one line with zero clipping/scrollbars, stabilize display height during errors with plain-language messaging + preserved pending operands for edit/retry (clearing stale 0), and fix hybrid mouse-click + Enter (:focus-visible guard).
+
+### Summary
+Eliminated the display scrollbar bug, added 4-tier `data-scale` length-based font scaling in `Display.tsx`/`App.css`, stabilized display height (`116px`) with plain-language error recovery preserving pending operands in `useCalculator.ts`, and fixed hybrid mouse-click + `Enter` using `pointerdown`/`Tab` focus tracking in `Calculator.tsx`. Updated/expanded Vitest tests (33 passing) and verified all 5 checks live in Chromium.
+
+
+---
+
+## Entry #16 — 2026-12-11
+
+### Prompt
+> /impeccable adapt (F9) — Widen the mobile breakpoint to max-width: 480px with a full-height 100dvh flex layout that lets the readout breathe above while anchoring the keypad in the bottom one-handed thumb zone (eliminating the 278px dead bottom void).
+
+### Summary
+Updated `frontend/index.html` (`viewport-fit=cover`) and `frontend/src/App.css` with a `max-width: 480px` full-height `100dvh` mobile layout with safe-area padding, bottom-aligned display text, hidden keyboard hint, and landscape short-viewport support, verified live at `390×844`.
+
+
+---
+
+## Entry #17 — 2026-12-11
+
+### Prompt
+> /impeccable clarify (F11) — Add missing keyboard shortcuts (r for √, n for ±, Ctrl/Cmd+C copy result, Ctrl/Cmd+V paste number), fix the keyboard hint copy (ASCII -, include ., =, Delete), and hide the hint below 480px.
+
+### Summary
+Added `pasteValue` in `useCalculator.ts`, wired `r` (`√`), `n` (`±`), `Ctrl/Cmd+C` (with polite `"Copied"` status), and `paste` in `Calculator.tsx`, updated `.calc-hint` to accurate ASCII copy, added regression tests (35 passing), and rebuilt `frontend/dist`.
+
+
+---
+
+## Entry #18 — 2026-12-11
+
+### Prompt
+> /impeccable animate (F10) — Replace contrast-degrading opacity dimming during API requests with a subtle indeterminate top progress bar inside .calc-screen plus sr-only calculating status.
+
+### Summary
+Replaced opacity dimming in `Display.tsx` and `App.css` with a 3px GPU-composited indeterminate top progress bar (`role="progressbar"`, static reduced-motion fallback) and `.visually-hidden` `"Calculating…"` status while keeping full keycap contrast, updated loading tests, and rebuilt `frontend/dist`.
+
+
+---
+
+## Entry #19 — 2026-12-11
+
+### Prompt
+> /impeccable polish (F5 + final pass) — Replace mismatched Unicode glyphs (⌫, ÷, ×, −, +, =, ±, √, %, xʸ) with a stroke-matched inline SVG icon set (aria-hidden="true"), rebuild frontend/dist, update unit/component tests, and visually verify the live http://localhost:8080/ build on desktop and mobile.
+
+### Summary
+Replaced all 10 symbolic keypad keys in `Keypad.tsx` with a stroke-matched `24×24` inline SVG icon set (`aria-hidden="true"`), centered `.key` alignment and removed unused `.key sup` in `App.css`, added SVG accessibility assertions in `Calculator.test.tsx`, verified `35/35` Vitest tests, and visually verified both `1280×800` and `390×844` live.
+
+
+---
+
+## Entry #20 — 2026-12-11
+
+### Prompt
+> just for mobile i think the relation between the size of the calculator screen and the btns being 50/50 its too much, get the screen smaller
+
+### Summary
+Reduced mobile `.calc-screen` height to `clamp(8.5rem, 20dvh, 10.5rem)` (`168px` at `390×844`) and enlarged mobile keycaps to `clamp(3.35rem, 9dvh, 4.6rem)` (`490px` keypad, ~25/75 ratio), rebuilt `frontend/dist`, and verified live at `390×844`.
+
+
+---
+
+## Entry #21 — 2026-12-11
+
+### Prompt
+> center everything on mobile
+
+### Summary
+Switched mobile `.calculator` alignment in `frontend/src/App.css` to `justify-content: center` and rebuilt `frontend/dist`.
+
+
+---
+
+## Entry #22 — 2026-12-11
+
+### Prompt
+> the percentage logic should be more like the windows calculator, 100+50% should be = 100 + 50
+
+### Summary
+Updated `applyUnaryOp('percent')` in `frontend/src/hooks/useCalculator.ts` to compose `/api/v1/percent` with `/api/v1/multiply` against `storedValue` during `+`/`−` (`100 + 50% -> 100 + 50 = 150`), keeping `×`/`÷` and standalone `%` as `value / 100`. Added unit tests in `useCalculator.test.ts` (36 passing) and rebuilt `frontend/dist`.
+
+
+---
+
+## Entry #23 — 2026-12-11
+
+### Prompt
+> wrapping up, create the neccesary commits and let me now if there is anything pending on modifications (prompts, readme, instructions, etc), otherwise I will configure the remote github repo
+
+### Summary
+Stopped the local test server, ran final uncached backend (`100.0%` coverage) and frontend (`36/36` tests, `91.31%` statement coverage) verification, updated `README.md`, `PLAN.md`, `PROMPTS.md`, and `.gitignore`, removed temporary `.impeccable/` and `frontend/coverage/` folders, and committed all final changes with a clean Git working tree.
